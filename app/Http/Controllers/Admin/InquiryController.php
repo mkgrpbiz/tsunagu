@@ -29,7 +29,10 @@ class InquiryController extends Controller
         $projectId = $request->query('project_id');
         $q = trim((string) $request->query('q'));
 
-        $inquiries = Inquiry::with(['agency', 'project.category', 'lineUser', 'contract', 'contracts'])
+        $inquiries = Inquiry::with(['agency', 'project.category', 'lineUser', 'contract'])
+            // 着金履歴一覧は「追加された順」で表示したいため、idの昇順で明示的に読み込む
+            // （hasManyのデフォルト読み込み順はDB依存で保証されないため）
+            ->with(['contracts' => fn ($query) => $query->orderBy('id')])
             ->where('is_bulk_reflection', false)
             ->latest('inquired_at')
             ->get();
