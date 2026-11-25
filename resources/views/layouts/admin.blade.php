@@ -26,7 +26,8 @@
                 'internal_agencies' => ['label' => '社内運用アカウント', 'route' => 'admin.internal-agencies.index', 'active' => 'admin.internal-agencies.*'],
             ],
             '問い合わせ管理' => [
-                'inquiries' => ['label' => '問い合わせ一覧', 'route' => 'admin.inquiries.index', 'active' => 'admin.inquiries.*'],
+                'inquiries' => ['label' => '問い合わせ一覧', 'route' => 'admin.inquiries.index', 'active' => 'admin.inquiries.index'],
+                'inquiry_deposit_history' => ['label' => '着金履歴一覧', 'route' => 'admin.inquiries.deposit-history', 'active' => 'admin.inquiries.deposit-history'],
                 'collaboration_partner_applications' => ['label' => '共創パートナー申請', 'route' => 'admin.collaboration-partner-applications.index', 'active' => 'admin.collaboration-partner-applications.*'],
             ],
             '報酬・支払管理' => [

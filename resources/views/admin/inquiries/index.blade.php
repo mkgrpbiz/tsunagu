@@ -3,7 +3,10 @@
 @section('title', '問い合わせ一覧')
 
 @section('content')
-<h1 class="text-xl font-semibold mb-6">問い合わせ一覧</h1>
+<div class="flex items-center justify-between mb-6">
+    <h1 class="text-xl font-semibold">問い合わせ一覧</h1>
+    <a href="{{ route('admin.inquiries.deposit-history') }}" class="text-sm text-blue-600 hover:underline">着金履歴一覧を見る</a>
+</div>
 
 @if (session('status'))
     <div class="mb-6 rounded-md bg-green-50 border border-green-200 text-green-800 px-4 py-3 text-sm">{{ session('status') }}</div>
@@ -191,45 +194,13 @@
                         @if ($contracts->isNotEmpty())
                             <span class="text-xs font-medium border rounded-full px-1.5 py-0.5 bg-amber-50 text-amber-700 border-amber-200">紐付け済み{{ $contracts->count() }}件</span>
                             <span class="block text-xs text-gray-500 mt-0.5">¥{{ number_format($contracts->sum('deposit_amount')) }}</span>
-                            <button type="button" onclick="document.getElementById('tsn-history-row-{{ $inquiry->id }}').classList.toggle('hidden')"
-                                    class="block text-xs text-blue-600 hover:underline mt-0.5">着金履歴一覧</button>
                         @endif
                         @if ($isLinkable)
                             <button type="button" onclick="document.getElementById('tsn-link-row-{{ $inquiry->id }}').classList.toggle('hidden')"
-                                    class="block text-xs text-blue-600 hover:underline mt-0.5">紐付け{{ $contracts->isNotEmpty() ? '追加' : '' }}</button>
+                                    class="text-xs text-blue-600 hover:underline mt-0.5">紐付け{{ $contracts->isNotEmpty() ? '追加' : '' }}</button>
                         @endif
                     </td>
                 </tr>
-                @if ($contracts->isNotEmpty())
-                    <tr id="tsn-history-row-{{ $inquiry->id }}" class="hidden">
-                        <td colspan="10" class="p-0 border-b border-gray-200">
-                            <table class="w-full text-xs">
-                                <thead class="bg-gray-100 text-gray-500 text-left">
-                                    <tr>
-                                        <th class="px-4 py-2 font-medium w-10">順</th>
-                                        <th class="px-4 py-2 font-medium">追加日時</th>
-                                        <th class="px-4 py-2 font-medium">着金日</th>
-                                        <th class="px-4 py-2 font-medium">件数</th>
-                                        <th class="px-4 py-2 font-medium">金額</th>
-                                        <th class="px-4 py-2 font-medium">支払状況</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-200 bg-white">
-                                    @foreach ($contracts as $index => $c)
-                                        <tr>
-                                            <td class="px-4 py-2">{{ $index + 1 }}</td>
-                                            <td class="px-4 py-2 whitespace-nowrap">{{ $c->created_at->format('Y-m-d H:i') }}</td>
-                                            <td class="px-4 py-2 whitespace-nowrap">{{ $c->deposit_date->format('Y-m-d') }}</td>
-                                            <td class="px-4 py-2">{{ $c->count }}</td>
-                                            <td class="px-4 py-2">¥{{ number_format($c->deposit_amount) }}</td>
-                                            <td class="px-4 py-2">{{ $c->payment_status->label() }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </td>
-                    </tr>
-                @endif
                 @if ($isLinkable)
                     <tr id="tsn-link-row-{{ $inquiry->id }}" class="hidden">
                         <td colspan="10" class="p-0 border-b border-gray-200">

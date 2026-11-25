@@ -6,6 +6,7 @@ use App\Enums\InquiryStatus;
 use App\Enums\LineChannel;
 use App\Http\Controllers\Controller;
 use App\Models\Agency;
+use App\Models\Contract;
 use App\Models\Inquiry;
 use App\Models\Project;
 use App\Services\ContractLinkingService;
@@ -113,6 +114,21 @@ class InquiryController extends Controller
             'projectId' => $projectId,
             'q' => $q,
             'bulkLinkProjects' => Project::where('bulk_link_enabled', true)->orderBy('name')->get(),
+        ]);
+    }
+
+    /**
+     * 着金（Contract）が紐付けられた順番そのままの履歴一覧。
+     * deposit_date等の業務日付ではなく、実際に紐付け操作をした順（id昇順→表示は新しい順）を保証する。
+     */
+    public function depositHistory(): View
+    {
+        $contracts = Contract::with(['inquiry.project.category', 'inquiry.agency'])
+            ->orderByDesc('id')
+            ->paginate(100);
+
+        return view('admin.inquiries.deposit_history', [
+            'contracts' => $contracts,
         ]);
     }
 
