@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\InquiryStatus;
 use App\Enums\LineChannel;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Agency;
 use App\Models\Contract;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -130,6 +132,52 @@ class InquiryController extends Controller
         return view('admin.inquiries.deposit_history', [
             'contracts' => $contracts,
         ]);
+    }
+
+    /**
+     * 誤った紐づけ内容の修正用。誰が何をどう直したかは特にログを残していないため、
+     * 大きな変更は履歴一覧のスクリーンショット等で記録を残すこと。
+     */
+    public function updateDeposit(Request $request, Contract $contract): RedirectResponse
+    {
+        $data = $request->validate([
+            'deposit_date' => ['required', 'date'],
+            'payment_due_date' => ['required', 'date'],
+            'deposit_amount' => ['required', 'integer', 'min:0'],
+            'agency_reward_amount' => ['required', 'integer', 'min:0'],
+            'count' => ['nullable', 'integer', 'min:1'],
+            'payment_status' => ['required', Rule::enum(PaymentStatus::class)],
+            'paid_at' => ['nullable', 'date'],
+        ]);
+
+        $contract->update($data);
+
+        return redirect()->route('admin.inquiries.deposit-history')->with('status', '着金履歴を更新しました。');
+    }
+
+    /**
+     * 紹介報酬（パートナー10%、referral_commissions）はcontract_idがrestrictOnDeleteのため、
+     * 紐づいている場合は一緒に削除する。ただしどちらかが支払済みの場合は実際にお金が動いている
+     * 可能性があるため、安全側に倒して削除をブロックする（先に未払いへ戻してもらう）。
+     */
+    public function destroyDeposit(Contract $contract): RedirectResponse
+    {
+        if ($contract->payment_status === PaymentStatus::Paid) {
+            return redirect()->route('admin.inquiries.deposit-history')->with('error', '支払済みの着金は削除できません。先に未払いに戻してください。');
+        }
+
+        $referralCommission = $contract->referralCommission;
+
+        if ($referralCommission && $referralCommission->payment_status === PaymentStatus::Paid) {
+            return redirect()->route('admin.inquiries.deposit-history')->with('error', '紐づく紹介報酬（パートナー10%）が支払済みのため削除できません。先に未払いに戻してください。');
+        }
+
+        DB::transaction(function () use ($contract, $referralCommission) {
+            $referralCommission?->delete();
+            $contract->delete();
+        });
+
+        return redirect()->route('admin.inquiries.deposit-history')->with('status', '着金履歴を削除しました。');
     }
 
     public function resendGuidance(Inquiry $inquiry, LineMessagingService $lineMessaging): RedirectResponse
