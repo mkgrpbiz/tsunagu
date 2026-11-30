@@ -172,9 +172,20 @@ class InquiryController extends Controller
             return redirect()->route('admin.inquiries.deposit-history')->with('error', '紐づく紹介報酬（パートナー10%）が支払済みのため削除できません。先に未払いに戻してください。');
         }
 
-        DB::transaction(function () use ($contract, $referralCommission) {
+        $inquiry = $contract->inquiry;
+
+        DB::transaction(function () use ($contract, $referralCommission, $inquiry) {
             $referralCommission?->delete();
             $contract->delete();
+
+            // 「合計成果反映」が作る問い合わせ(is_bulk_reflection=true)はこのContract 1件を
+            // 保持するためだけの専用レコードで、Contractが無くなると存在する意味が無い
+            // （admin/aggregate-resultsの反映履歴がこれ前提で$inquiry->contractを参照するため、
+            // Contractだけ削除して問い合わせを残すとそこが500エラーになる）。通常の問い合わせは
+            // 紐づけを解除するだけで問い合わせ自体は残す必要があるため、ここだけ特別扱いする。
+            if ($inquiry->is_bulk_reflection) {
+                $inquiry->delete();
+            }
         });
 
         return redirect()->route('admin.inquiries.deposit-history')->with('status', '着金履歴を削除しました。');

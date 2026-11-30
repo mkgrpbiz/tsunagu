@@ -43,6 +43,10 @@ class AggregateResultController extends Controller
         if ($selectedAgency) {
             $history = Inquiry::where('agency_id', $selectedAgency->id)
                 ->where('is_bulk_reflection', true)
+                // Contractが削除済みで孤児化した問い合わせは表示から除外する（$record->contractを
+                // 前提にしたビューがnullアクセスで500になるため。本来はContract削除時に
+                // 問い合わせごと消える設計だが、念のための防御として残す）
+                ->whereHas('contract')
                 ->with(['project', 'contract.referralCommission'])
                 ->latest('created_at')
                 ->get();
