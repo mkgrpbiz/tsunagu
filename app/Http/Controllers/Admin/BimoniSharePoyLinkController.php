@@ -385,8 +385,18 @@ class BimoniSharePoyLinkController extends Controller
                     continue;
                 }
 
-                $resolvedKey = 'user:'.$sharePoyUser->id;
-                $resolvedCode = $sharePoyUser->sharepoy_user_id;
+                // 紹介ポイントは「このタスクをやった本人」ではなく「本人をSharePoy+に紹介した人」に
+                // 付与するものなので、本人のID(sharepoy_user_id)ではなく紹介者のID
+                // (referrer_sharepoy_user_id)を使う。以前は本人のIDを使っていたため、本人自身に
+                // ポイントが付与される誤り（自己紹介扱い）が発生していた。
+                if (blank($sharePoyUser->referrer_sharepoy_user_id)) {
+                    $copyUnresolved[] = ['raw' => $lineText, 'reason' => "{$sharePoyUser->name}さんに紹介者(referrer_sharepoy_user_id)が登録されていません"];
+
+                    continue;
+                }
+
+                $resolvedKey = 'code:'.$sharePoyUser->referrer_sharepoy_user_id;
+                $resolvedCode = $sharePoyUser->referrer_sharepoy_user_id;
             } else {
                 $resolvedKey = 'code:'.$code;
                 $resolvedCode = $code;
